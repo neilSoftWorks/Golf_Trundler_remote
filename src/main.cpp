@@ -6,7 +6,7 @@
 #include "communication.h"
 
 // --- Hardcoded Pairing ---
-uint8_t cartAddress[] = {0xE0, 0x72, 0xA1, 0xEA, 0xD4, 0x08}; // TARGET: CART
+uint8_t cartAddress[] = {0xE8, 0x3D, 0xC1, 0x8C, 0x0A, 0x80}; // TARGET: CART
 
 void onDataSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
   if (status != ESP_NOW_SEND_SUCCESS) {

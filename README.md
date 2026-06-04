@@ -1,22 +1,31 @@
-# Golf Cart Remote
+# Golf Cart Remote (ESP32-C3)
 
-Handheld remote control for the Golf Trundler, featuring a color display and long-range ESP-NOW wireless link.
+A lightweight, screen-less handheld remote control for the Golf Trundler, utilizing a long-range ESP-NOW wireless link.
 
 ## Key Features
-*   **Telemetry Dashboard:** See what the cart is doing (Amps, Voltage, Speed) in real-time.
-*   **Mode Awareness:** Knows if someone is manually pushing the cart and displays their set speed.
-*   **Smooth Control:** Implements acceleration ramping for jerky-free driving.
+*   **"Dumb" Input Architecture:** The remote simply transmits button states and battery telemetry. All complex logic (ramping, mixing, cruise control) is handled by the Cart Controller.
+*   **Reverse Override:** The remote allows full reverse capabilities (-10 to 20 speed levels), overriding the Cart's local forward-only restriction.
+*   **Battery Telemetry:** Uses a TP4056 and resistor divider to monitor its own LiPo battery and sends the voltage to the Cart to drive the UI "Signal" indicator.
 
 ## Controls
-*   **FWD/REV:** Accelerate/Decelerate.
-*   **LEFT/RIGHT:** Steer.
-*   **STOP:** Soft Stop / Coast Toggle.
+*   **FWD/REV:** Increment/Decrement speed level.
+*   **LEFT/RIGHT:** Tank-steer bias.
+*   **STOP:** Toggle Drive/Park (Resets speed to 0 if reversing).
 
-## Wiring (See `wiring.txt` for full details)
-*   **Display:** SPI (SCK=18, MOSI=23, CS=5, DC=2, RST=4).
-*   **Buttons:** GPIO 12/13/14/27/26.
+## Finalized Wiring (ESP32-C3 SuperMini 16-Pin)
+*All buttons connect between the GPIO pin and **GND***.
+
+| Component | Pin | Action / Notes |
+| :--- | :--- | :--- |
+| **FWD Button** | **GPIO 10** | Neutral Pin |
+| **REV Button** | **GPIO 5** | **MOVED** (Safe Boot Pin) |
+| **LEFT Button** | **GPIO 6** | Neutral Pin |
+| **RIGHT Button**| **GPIO 7** | Neutral Pin |
+| **STOP Button** | **GPIO 1** | Neutral Pin |
+| **TP4056 B+** | **GPIO 2** | Via 100k/100k Resistor Divider |
 
 ## How to Flash
 1.  Install **PlatformIO**.
 2.  Open this folder.
-3.  Run `pio run -t upload`.
+3.  Ensure the `cartAddress` in `src/main.cpp` matches your Cart Controller's MAC.
+4.  Run `pio run -t upload`.
