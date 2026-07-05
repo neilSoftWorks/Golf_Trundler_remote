@@ -5,9 +5,15 @@
 #include "input.h"
 #include "communication.h"
 
+// --- Configuration ---
+#define STATUS_LED 3 // External LED Pin (GPIO 3)
+
 // --- Hardcoded Pairing ---
 // TARGET: NEW CART MAC
 uint8_t cartAddress[] = {0xE8, 0x3D, 0xC1, 0x8C, 0x0A, 0x80}; 
+
+CartData cartFeedback;
+unsigned long lastFeedbackTime = 0;
 
 void onDataSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
   if (status != ESP_NOW_SEND_SUCCESS) {
@@ -15,10 +21,20 @@ void onDataSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
   }
 }
 
+void onDataRecv(const uint8_t * mac, const uint8_t *incomingData, int len) {
+  if (len == sizeof(CartData)) {
+      memcpy(&cartFeedback, incomingData, sizeof(CartData));
+      lastFeedbackTime = millis();
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   delay(2000); 
   Serial.println("\n\n=== GOLF REMOTE C3 BOOTING ===");
+  
+  pinMode(STATUS_LED, OUTPUT);
+  digitalWrite(STATUS_LED, LOW);
   
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(); 
@@ -41,6 +57,7 @@ void setup() {
   }
 
   esp_now_register_send_cb(onDataSent);
+  esp_now_register_recv_cb(onDataRecv);
 
   // Register the Cart as a peer
   esp_now_peer_info_t peerInfo;
@@ -60,6 +77,7 @@ void setup() {
 unsigned long lastSend = 0;
 
 void loop() {
+  // --- 1. Send Commands ---
   if (millis() - lastSend > 50) {
     lastSend = millis();
     InputState currentInputs = readInput();
@@ -72,5 +90,19 @@ void loop() {
     if (currentInputs.stop)  Serial.println("CMD: [STOP]");
 
     esp_now_send(cartAddress, (uint8_t *) &currentInputs, sizeof(currentInputs));
+  }
+
+  // --- 2. Update Status LED ---
+  bool isConnected = (millis() - lastFeedbackTime < 1500);
+  
+  if (!isConnected) {
+      // Fast Blink (Disconnected / Cart Off) -> 5Hz (100ms interval)
+      digitalWrite(STATUS_LED, (millis() % 200) < 100);
+  } else if (cartFeedback.isManual) {
+      // Solid ON (Active / Driving)
+      digitalWrite(STATUS_LED, HIGH);
+  } else {
+      // Slow Blink (Connected but Stopped / Standby) -> 1Hz (500ms interval)
+      digitalWrite(STATUS_LED, (millis() % 1000) < 500);
   }
 }
